@@ -10,7 +10,8 @@ players = {}
 class Server:
 
     def __init__(self):
-        self.server_ip = "192.168.1.157"
+        # Use empty string to bind to all network interfaces, or "127.0.0.1" for localhost only
+        self.server_ip = ""  # "" = all interfaces, "127.0.0.1" = localhost only
         self.port = 4444
         self.server_settings = (self.server_ip, self.port)
         self.server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -23,8 +24,33 @@ class Server:
             print("[ERROR] Error trying to bind server.", e)
 
         self.server_socket.listen(10)
+        # Get all available IP addresses for display
+        hostname = socket.gethostname()
+        local_ip = socket.gethostbyname(hostname)
+        
+        # Get network IP address (better for network connections)
+        ip_list = []
+        try:
+            # Connect to a remote address to get local IP (works better than gethostbyname)
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            s.connect(("8.8.8.8", 80))
+            local_network_ip = s.getsockname()[0]
+            s.close()
+            ip_list.append(local_network_ip)
+        except:
+            pass
+        
+        if local_ip not in ip_list:
+            ip_list.append(local_ip)
+        
+        print(f"[CONNECTION] Server started")
+        print(f"[CONNECTION] Listening on port {self.port}")
+        print(f"[CONNECTION] Server IP addresses:")
+        print(f"[CONNECTION]   - localhost (for same computer)")
+        for ip in ip_list:
+            print(f"[CONNECTION]   - {ip} (for network connections)")
+        print(f"[CONNECTION] Share one of the IP addresses above with your friend!")
         self.listen_connections()
-        print(f"[CONNECTION] Listening for connections on {self.port}")
 
     def listen_connections(self):
         while True:
